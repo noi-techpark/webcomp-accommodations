@@ -5,8 +5,8 @@
 import maplibregl from 'maplibre-gl';
 import style__maplibre from 'maplibre-gl/dist/maplibre-gl.css';
 import style from './scss/main.scss';
-import config from './api/config.js';
-import { accommodationTilesUrl, fetchAccommodationDetail, fetchDistricts } from './api/api.js';
+import config, { SOURCES } from './api/config.js';
+import { accommodationTilesUrl, fetchAccommodationDetail, fetchDistricts, tileFeatureName } from './api/api.js';
 import { autocomplete } from './custom/autocomplete.js';
 import { translate } from './custom/i18n.js';
 import { renderDetail, renderDetailError, renderDetailLoading } from './custom/detail.js';
@@ -49,6 +49,7 @@ class OpendatahubAccommodations extends HTMLElement {
         if (propName === 'source') {
             this.closeDetail();
             this.map.getSource(SOURCE_ID)?.setTiles([accommodationTilesUrl(this.source)]);
+            this.renderLegend();
         } else if (propName === 'centermap' || propName === 'zoommap') {
             this.map.jumpTo({ center: this.mapCenter, zoom: this.mapZoom });
         } else if (propName === 'language') {
@@ -77,6 +78,12 @@ class OpendatahubAccommodations extends HTMLElement {
     }
     set source(newSource) {
         this.setAttribute("source", newSource);
+    }
+
+    // Sources shown on the map, an empty attribute shows all sources
+    get visibleSources() {
+        const selected = (this.source || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        return selected.length ? SOURCES.filter(s => selected.includes(s.key)) : SOURCES;
     }
 
     get language() {
@@ -134,9 +141,16 @@ class OpendatahubAccommodations extends HTMLElement {
         });
         this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
         this.map.addControl(new maplibregl.GeolocateControl(), 'bottom-right');
+        // Added last, so it is placed above the zoom and locate buttons
+        this.legend = document.createElement('div');
+        this.legend.className = 'legend maplibregl-ctrl';
+        this.legend.hidden = true;
+        this.legend.setAttribute('aria-label', this.t('legend'));
+        this.map.addControl({ onAdd: () => this.legend, onRemove: () => this.legend.remove() }, 'bottom-right');
 
         this.map.on('load', () => {
             this.addAccommodationLayers();
+            this.renderLegend();
             this.bindMapEvents();
         });
 
@@ -153,6 +167,11 @@ class OpendatahubAccommodations extends HTMLElement {
         const clusterRadius = (extra) => ['interpolate', ['linear'], ['zoom'],
             8, ['interpolate', ['linear'], count, 2, 8 + extra, 50, 12 + extra, 1000, 18 + extra],
             13, ['interpolate', ['linear'], count, 2, 11 + extra, 50, 16 + extra, 1000, 24 + extra]
+        ];
+        // The source is part of the JSON text in "data", see GEO_TILE_JSONSELECTOR
+        const sourceColor = ['case',
+            ...SOURCES.flatMap(s => [['in', `"${s.key}"`, ['to-string', ['get', 'data']]], s.color]),
+            primary
         ];
         const isActive = ['any',
             ['boolean', ['feature-state', 'hover'], false],
@@ -226,7 +245,7 @@ class OpendatahubAccommodations extends HTMLElement {
             'source-layer': SOURCE_LAYER,
             filter: ['!=', ['get', 'cluster'], true],
             paint: {
-                'circle-color': ['case', isActive, accent, primary],
+                'circle-color': ['case', isActive, accent, sourceColor],
                 'circle-radius': ['interpolate', ['linear'], ['zoom'],
                     8, ['case', isActive, 8, 5],
                     14, ['case', isActive, 11, 7],
@@ -289,7 +308,8 @@ class OpendatahubAccommodations extends HTMLElement {
 
         panel.hidden = false;
         panel.scrollTop = 0;
-        renderDetailLoading(panel, feature.properties.data, this.t.bind(this));
+        const name = tileFeatureName(feature.properties.data);
+        renderDetailLoading(panel, name, this.t.bind(this));
 
         try {
             const accommodation = await fetchAccommodationDetail(feature.id);
@@ -299,7 +319,7 @@ class OpendatahubAccommodations extends HTMLElement {
         } catch (e) {
             console.error(e);
             if (request === this.detailRequest)
-                renderDetailError(panel, feature.properties.data, this.t.bind(this));
+                renderDetailError(panel, name, this.t.bind(this));
         }
     }
 
@@ -310,6 +330,15 @@ class OpendatahubAccommodations extends HTMLElement {
         const panel = this.shadow.getElementById('detail');
         if (panel)
             panel.hidden = true;
+    }
+
+    // Legend of the point colors, only useful with more than one source
+    renderLegend() {
+        const legend = this.legend;
+        const sources = this.visibleSources;
+        legend.hidden = sources.length < 2;
+        legend.innerHTML = sources.map(s =>
+            `<div class="legend__item"><span class="legend__dot" style="background-color: ${s.color}"></span>${s.label}</div>`).join('');
     }
 
     async addSearchInput() {

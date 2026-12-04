@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import axios from "axios";
-import config from "./config";
+import config, { GEO_TILE_JSONSELECTOR } from "./config";
 
 export function callGet(path, params) {
 	return axios
@@ -17,12 +17,23 @@ export function callGet(path, params) {
 export function accommodationTilesUrl(source) {
 	const params = new URLSearchParams({
 		operationmode: 'points',
-		enableclustering: 'true'
+		enableclustering: 'true',
+		jsonselector: GEO_TILE_JSONSELECTOR
 	});
 	if (source)
 		params.set('source', source);
 
 	return `${config.GEO_BASE_URL}/api/tiles/accommodation/{z}/{x}/{y}.pbf?${params}`;
+}
+
+// With jsonselector the "data" property of a point is a JSON text like {"Source": "lts", "Shortname": "..."}
+export function tileFeatureName(data) {
+	try {
+		const parsed = JSON.parse(data);
+		return parsed && typeof parsed === 'object' ? parsed.Shortname : data;
+	} catch (e) {
+		return data;
+	}
 }
 
 // The Geo Api serves the open data copy of a record, suffixed with "_REDUCED".

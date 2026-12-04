@@ -49,10 +49,26 @@ the [Open Data Hub Tourism Api](https://tourism.opendatahub.com/swagger/index.ht
 Include the webcomponent script file `dist/webcomp-accommodations.min.js` in your HTML and define the web component like this:
 
 ```html
-<webcomp-accommodations centermap="46.641532,11.355583" zoommap="10" source="lts" language="en"></webcomp-accommodations>
+<webcomp-accommodations language="en" source="lts,discoverswiss" centermap="46.641532,11.355583" zoommap="10"></webcomp-accommodations>
 ```
 
 ### Attributes
+
+#### language
+
+Language of the labels and of the accommodation details. Falls back to English.
+
+Type: string
+Options: "en", "de", "it"
+Default: "en"
+
+#### source
+
+Only show accommodations of these sources, comma separated. Empty shows all sources.
+
+Type: string
+Options: "lts", "discoverswiss"
+Default: all sources, the webcomponent store preselects "lts" and "discoverswiss"
 
 #### centermap
 
@@ -68,21 +84,6 @@ Initial zoom level of the map.
 Type: number
 Default: 9
 
-#### source
-
-Only show accommodations of these sources, comma separated. Empty shows all sources.
-
-Type: string
-Options: "lts", "discoverswiss"
-
-#### language
-
-Language of the labels and of the accommodation details. Falls back to English.
-
-Type: string
-Options: "en", "de", "it"
-Default: "en"
-
 ### Styling
 
 The colors are defined as CSS custom properties and can be overridden by the embedding page:
@@ -90,7 +91,7 @@ The colors are defined as CSS custom properties and can be overridden by the emb
 ```css
 webcomp-accommodations {
   height: 500px;
-  --acco-primary: #0e6b5c;        /* points, clusters, buttons */
+  --acco-primary: #0e6b5c;        /* clusters, buttons, points of unknown sources */
   --acco-primary-strong: #08453b; /* large clusters */
   --acco-accent: #e07a2e;         /* hovered / selected accommodation */
 }
@@ -131,17 +132,26 @@ GET {GEO_BASE_PATH}/api/tiles/accommodation/{z}/{x}/{y}.pbf?operationmode=points
 | `operationmode` | `points` |
 | `enableclustering` | `true`, the Geo Api clusters the points server side up to zoom level 16 |
 | `source` | value of the `source` attribute, omitted when empty |
+| `jsonselector` | `Source,Shortname`, puts both fields as JSON text into the `data` property |
 
 Each tile feature (source layer `accommodation`) carries these properties:
 
 | Property | Description |
 |---|---|
 | `id` | Id of the accommodation, for clusters the smallest Id of the cluster |
-| `data` | Name (Shortname) of the accommodation |
+| `data` | JSON text with `Source` and `Shortname` of the accommodation, e.g. `{"Source": "lts", "Shortname": "Parkhotel Laurin"}` |
 | `cluster` | `true` if the feature is a cluster |
 | `count` | Number of accommodations in the cluster |
 
-Clusters are drawn as circles with the count, sized by count and zoom level. Clicking a cluster zooms in by
+Single accommodations are colored by source, a legend above the zoom buttons shows the colors when more than
+one source is shown:
+
+| Source | Color |
+|---|---|
+| lts | `#97be0e` |
+| discoverswiss | `#d52b1e` |
+
+Clusters can contain several sources and keep the brand color. Clusters are drawn as circles with the count, sized by count and zoom level. Clicking a cluster zooms in by
 two levels. From zoom level 17 the Geo Api returns all points unclustered.
 
 ### Details from the Tourism Api

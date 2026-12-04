@@ -38,6 +38,36 @@
     "tagName": "webcomp-accommodations",
     "options": [
       {
+        "key": "language",
+        "type": "select",
+        "label": "Language of the labels and accommodation details",
+        "required": false,
+        "options": {
+          "values": [
+            "en",
+            "de",
+            "it"
+          ],
+          "default": "en"
+        }
+      },
+      {
+        "key": "source",
+        "type": "multiselect",
+        "label": "Sources of the Accommodations",
+        "required": false,
+        "options": {
+          "values": [
+            "lts",
+            "discoverswiss"
+          ],
+          "default": [
+            "lts",
+            "discoverswiss"
+          ]
+        }
+      },
+      {
         "key": "centermap",
         "type": "text",
         "label": "latitude and longitude: ex. 46.7728692,10.7916716",
@@ -53,32 +83,6 @@
         "required": false,
         "options": {
           "default": "10"
-        }
-      },
-      {
-        "key": "source",
-        "type": "multiselect",
-        "label": "Sources of the Accommodations",
-        "required": false,
-        "options": {
-          "values": [
-            "lts",
-            "discoverswiss"
-          ]
-        }
-      },
-      {
-        "key": "language",
-        "type": "select",
-        "label": "Language of the labels and accommodation details",
-        "required": false,
-        "options": {
-          "values": [
-            "en",
-            "de",
-            "it"
-          ],
-          "default": "en"
         }
       }
     ]

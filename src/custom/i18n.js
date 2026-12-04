@@ -16,6 +16,7 @@ const translations = {
     email: 'E-mail',
     altitude: 'Altitude',
     source: 'Source',
+    legend: 'Sources',
     license: 'License',
     provider: 'Provider'
   },
@@ -32,6 +33,7 @@ const translations = {
     email: 'E-Mail',
     altitude: 'Höhe',
     source: 'Quelle',
+    legend: 'Quellen',
     license: 'Lizenz',
     provider: 'Anbieter'
   },
@@ -48,6 +50,7 @@ const translations = {
     email: 'E-mail',
     altitude: 'Altitudine',
     source: 'Fonte',
+    legend: 'Fonti',
     license: 'Licenza',
     provider: 'Fornitore'
   }
